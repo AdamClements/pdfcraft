@@ -1,0 +1,84 @@
+# Fork-only: build PdfCraft with the ribbon on by default, as an ad-hoc-signed macOS DMG named PdfCraft Classic,
+# so it installs beside the standard PdfCraft. Not for upstream: upstream's release workflow builds its packages.
+name: Classic edition (macOS DMG)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ribbon]
+
+permissions:
+  contents: read
+
+jobs:
+  # A quick compile and the ribbon's own test on Linux, so a mistake fails in minutes, not after the Mac build.
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      CARGO_TERM_COLOR: always
+      CARGO_INCREMENTAL: 0
+      PDFCRAFT_RIBBON_DEFAULT: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: System libraries
+        run: sudo apt-get update && sudo apt-get install -y libgtk-3-dev libxkbcommon-dev libwayland-dev libasound2-dev libudev-dev pkg-config
+      - name: Ribbon tests
+        run: cargo test -p pdfcraft-ui-egui --lib ribbon
+  dmg:
+    needs: check
+    # Apple-silicon runners are often out of capacity; an Intel runner cross-compiles the same build.
+    runs-on: macos-15-intel
+    timeout-minutes: 150
+    env:
+      CARGO_TERM_COLOR: always
+      CARGO_INCREMENTAL: 0
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check out craft-fonts
+        uses: storytold/craft-common-actions/actions/checkout-craft-fonts@main
+        with:
+          ref: b076417b5880bd4154bd22f00695b1d28c6bea83
+      - uses: storytold/craft-common-actions/actions/checkout-craft-i18n@main
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+      - name: Version and paths
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml", "rb"))["workspace"]["package"]["version"].split("-")[0])')"
+          {
+            echo "PDFCRAFT_VERSION=$base-classic.$GITHUB_RUN_NUMBER"
+            echo "DIST=$RUNNER_TEMP/dist"
+            echo "CRAFT_FONTS_DIR=$GITHUB_WORKSPACE/craft-fonts"
+          } >>"$GITHUB_ENV"
+      # A separate app beside the standard PdfCraft: its own name and bundle id.
+      - name: Name the bundle PdfCraft Classic
+        shell: bash
+        run: |
+          set -euo pipefail
+          sed -i '' -e 's/PdfCraft\.app/PdfCraft Classic.app/g' -e 's/-volname "PdfCraft"/-volname "PdfCraft Classic"/' packaging/macos/package.sh
+          sed -i '' -e '/<key>CFBundle\(Display\)\{0,1\}Name<\/key>/{n;s/PdfCraft/PdfCraft Classic/;}' \
+            -e 's/<string>ai\.storyteller\.pdfcraft<\/string>/<string>ai.storyteller.pdfcraft.classic<\/string>/' packaging/macos/Info.plist.in
+          grep -A1 -E 'CFBundle(Display)?Name|CFBundleIdentifier' packaging/macos/Info.plist.in
+      - name: Mac compile check
+        env:
+          PDFCRAFT_RIBBON_DEFAULT: "1"
+        run: cargo check --release --target aarch64-apple-darwin -p pdfcraft
+      - name: Build the DMG (ad-hoc signed)
+        env:
+          PDFCRAFT_RIBBON_DEFAULT: "1"
+        run: bash packaging/macos/package.sh --arch aarch64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pdfcraft-classic-macos-aarch64
+          path: ${{ runner.temp }}/dist/*.dmg
+          if-no-files-found: error
