@@ -157,6 +157,13 @@ impl PdfCraftApp {
         }
     }
 
+    /// Shows the ribbon in place of the mode bar, the All tools sidebar and the view rail, or puts them back.
+    pub(crate) fn set_ribbon(&mut self, on: bool) {
+        self.ribbon = on;
+        // Turning it on closes the All tools sidebar on the next pass; turning it off leaves the panels as they are.
+        self.ribbon_tidied = !on;
+    }
+
     fn move_rail_controls(&mut self, ctx: &egui::Context, active: Option<usize>, top: bool) {
         if top != self.rail_controls_top {
             self.set_live_rail_controls_top(top);
@@ -227,6 +234,7 @@ impl PdfCraftApp {
                     self.notify(e);
                 }
             }
+            "view.ribbon" => self.set_ribbon(!self.ribbon),
             "view.rail.top" | "view.rail.in_rail" => self.move_rail_controls(ctx, active, id == "view.rail.top"),
             "home.unpin_tool" => {
                 // PLAN: assumed params `{ "tool": <group id> }` and `PdfCraftApp::unpin_tool(&mut self, &str)` (pdf-chrome-w9).

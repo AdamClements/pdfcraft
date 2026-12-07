@@ -16,6 +16,7 @@ use crate::{PdfCraftApp, side_panels};
 
 pub(crate) mod doc_tabs;
 mod mode_bar;
+pub(crate) mod ribbon;
 pub(crate) mod view_rail;
 
 pub(crate) const HOME_ICON: &str = "home";
@@ -29,11 +30,22 @@ pub(crate) fn shell(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
     // Production's dialogs end with their buttons: no close x in the title row.
     craft::ui::dialog::set_close_button(ui.ctx(), false);
     let hidden = app.hidden_interface();
-    let modes_visible = !hidden.mode_bar(app.native_menu.is_some());
+    let ribbon = app.ribbon;
+    if ribbon && !app.ribbon_tidied {
+        // The ribbon holds the tools, so the All tools sidebar starts closed; a group's launcher opens a tool's panel.
+        app.ribbon_tidied = true;
+        app.set_left_open(false);
+    }
+    let modes_visible = !ribbon && !hidden.mode_bar(app.native_menu.is_some());
     let window_ui = !hidden.window_ui;
-    let fallback_rail = window_ui && !app.rail_controls_top && side_panels::rail_anchor(app).is_none();
+    // With the ribbon, the menus keep a row of their own where the system has no menu bar.
+    let ribbon_menus = ribbon && window_ui && app.native_menu.is_none() && !hidden.menubar;
+    let ribbon_visible = ribbon && window_ui && !hidden.toolbar;
+    let fallback_rail = window_ui && !ribbon && !app.rail_controls_top && side_panels::rail_anchor(app).is_none();
     // The view controls in a bar above the document (#5240): the bar is its own row, so it never covers the page.
-    let controls_bar = window_ui && app.rail_controls_top && app.active_ids().is_some() && !app.full_screen_document();
+    let controls_bar = window_ui && !ribbon && app.rail_controls_top && app.active_ids().is_some() && !app.full_screen_document();
+    // With the ribbon they sit in a status bar under the document instead.
+    let status_bar = window_ui && ribbon && app.active_ids().is_some() && !app.full_screen_document();
     let out = AppShell::new(WindowKey::main())
         .toast_alignment(egui::Align2::CENTER_BOTTOM)
         .screen_mode(Bind::given(app.screen_mode))
@@ -44,6 +56,15 @@ pub(crate) fn shell(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
         .title_follows_lights(true)
         .title_bar(|ui, _, app: &mut PdfCraftApp| title_bar(app, ui))
         .top(Slot::new("modes").visible(modes_visible), |ui, _, app: &mut PdfCraftApp| mode_bar::show(app, ui))
+        .top(Slot::new("ribbon-menus").visible(ribbon_menus), |ui, _, app: &mut PdfCraftApp| {
+            craft::ui::layout_components::Row::new().pad(craft::ui::contract::Pad::Control).show(ui, |ui, _| app.menu_bar_ui(ui));
+        })
+        .top(Slot::new("ribbon").visible(ribbon_visible), |ui, _, app: &mut PdfCraftApp| ribbon::show(app, ui))
+        .bottom(Slot::new("status-bar").visible(status_bar), |ui, _, app: &mut PdfCraftApp| {
+            egui::ScrollArea::horizontal().id_salt("status-bar").auto_shrink([false, true]).show(ui, |ui| {
+                ui.horizontal(|ui| view_rail::show_top(app, ui));
+            });
+        })
         .top(Slot::new("view-rail-top").visible(controls_bar), |ui, _, app: &mut PdfCraftApp| {
             // A narrow window scrolls the row sideways, so every control stays reachable.
             egui::ScrollArea::horizontal().id_salt("view-rail-top").auto_shrink([false, true]).show(ui, |ui| {

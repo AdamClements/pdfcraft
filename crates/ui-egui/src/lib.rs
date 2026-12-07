@@ -363,6 +363,14 @@ pub struct PdfCraftApp {
     pub show_page_edge_shadows: bool,
     /// View ▸ Show/Hide ▸ Rulers: horizontal and vertical rulers around the page area.
     pub show_rulers: bool,
+    /// The ribbon shows in place of the mode bar, the All tools sidebar and the view rail.
+    pub ribbon: bool,
+    /// The ribbon tab shown.
+    pub ribbon_tab: &'static str,
+    /// The ribbon shows its tabs only.
+    pub ribbon_minimised: bool,
+    /// The Tools panel has been closed for the ribbon this run.
+    pub ribbon_tidied: bool,
     /// How far a mouse-wheel notch scrolls.
     pub scroll_speed: scroll_speed::ScrollSpeed,
     /// Preferences ▸ Invert middle-button drag: the middle button's pan or auto-scroll moves the

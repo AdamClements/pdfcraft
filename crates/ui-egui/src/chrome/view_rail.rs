@@ -34,13 +34,14 @@ fn controls(app: &mut PdfCraftApp, ui: &mut Ui, top: bool) {
     let page_count = doc.info.pages.len();
     let labels: Vec<String> = doc.info.pages.iter().map(|p| p.label.clone()).collect();
     let rail_on_right = app.rail_side == DockSide::End;
+    let app_ribbon = app.ribbon;
     let Some(view) = app.views.get_mut(index) else { return };
     let current = view.current();
     // Without a current page there is nothing to view or zoom.
     let Some(page) = doc.info.pages.get(current) else { return };
     let page_size = Size::new(f64::from(page.width.max(1.0)), f64::from(page.height.max(1.0)));
 
-    if top {
+    if top && !app_ribbon {
         // Keep the way back in the visible start of the row even at a narrow window width.
         let icon = if rail_on_right { "panel_right" } else { "panel_left" };
         IconButton::command(IconId::new(icon), "view.rail.in_rail").show(ui);
