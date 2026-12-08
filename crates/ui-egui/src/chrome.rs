@@ -38,8 +38,6 @@ pub(crate) fn shell(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
     }
     let modes_visible = !ribbon && !hidden.mode_bar(app.native_menu.is_some());
     let window_ui = !hidden.window_ui;
-    // With the ribbon, the menus keep a row of their own where the system has no menu bar.
-    let ribbon_menus = ribbon && window_ui && app.native_menu.is_none() && !hidden.menubar;
     let ribbon_visible = ribbon && window_ui && !hidden.toolbar;
     let fallback_rail = window_ui && !ribbon && !app.rail_controls_top && side_panels::rail_anchor(app).is_none();
     // The view controls in a bar above the document (#5240): the bar is its own row, so it never covers the page.
@@ -56,9 +54,6 @@ pub(crate) fn shell(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
         .title_follows_lights(true)
         .title_bar(|ui, _, app: &mut PdfCraftApp| title_bar(app, ui))
         .top(Slot::new("modes").visible(modes_visible), |ui, _, app: &mut PdfCraftApp| mode_bar::show(app, ui))
-        .top(Slot::new("ribbon-menus").visible(ribbon_menus), |ui, _, app: &mut PdfCraftApp| {
-            craft::ui::layout_components::Row::new().pad(craft::ui::contract::Pad::Control).show(ui, |ui, _| app.menu_bar_ui(ui));
-        })
         // The ribbon is a tab strip over a group row: a slot of the default size is one bar high and lays its content in
         // one line, which puts the groups beside the tabs and collapses them. A content-sized slot stacks it.
         .top(Slot::new("ribbon").size(SlotSize::Content).visible(ribbon_visible), |ui, _, app: &mut PdfCraftApp| ribbon::show(app, ui))

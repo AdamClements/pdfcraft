@@ -49,6 +49,8 @@ pub(crate) const EXTRA: &[(&str, &str, Option<Shortcut>)] = &[
     (DELETE, "Delete", Some(Shortcut { command: false, shift: false, mac_ctrl: false, key: "Delete" })),
     (SELECT_ALL, "Select all", Some(crate::commands::SELECT_ALL)),
     (NO_RECENT, "No recent files", None),
+    // View ▸ Show/Hide ▸ Ribbon: a menu item, so its label comes from here (the catalog takes it from here too).
+    ("view.ribbon", "Ribbon", None),
     (FIT_HEIGHT, "Fit to height", None),
 ];
 

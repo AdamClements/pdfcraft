@@ -68,12 +68,19 @@ const TABS: &[(&str, &[Group])] = &[
             ),
             group("file.print", "Print", "printer", &[Big("print.dialog", "Print")]),
             group("file.info", "Info", "info", &[Column(&[("file.properties", ""), ("file.word_count", ""), ("file.revert", "")])]),
-            group("file.app", "PdfCraft", "settings", &[Big("app.preferences", "Preferences")]),
+            // Where the system has no menu bar the ribbon is the menus, as in WordCraft: Help's commands are here.
+            group(
+                "file.app",
+                "PdfCraft",
+                "settings",
+                &[Big("app.preferences", "Preferences"), Column(&[("help.shortcuts", "Keyboard shortcuts"), ("help.about", "About PdfCraft")])],
+            ),
         ],
     ),
     (
         "Home",
         &[
+            group("home.undo", "Undo", "undo", &[Column(&[("edit.undo", "Undo"), ("edit.redo", "Redo")])]),
             group("home.tools", "Tools", "pointer", &[Big("view.select_tool", "Select"), Big("view.hand_tool", "Hand")]),
             group(
                 "home.comment",
@@ -316,6 +323,8 @@ const TABS: &[(&str, &[Group])] = &[
                 &[
                     Column(&[("view.panel:pages", "Pages"), ("view.panel:bookmarks", "Bookmarks"), ("view.panel:comments", "Comments")]),
                     Column(&[("view.panel:fields", "Fields"), ("view.panel:layers", "Layers"), ("view.panel:attachments", "Attachments")]),
+                    // The ribbon's own switch: where the system has no menu bar, View ▸ Show/Hide isn't there to turn it off.
+                    Column(&[("view.rulers", "Rulers"), ("view.ribbon", "Ribbon")]),
                 ],
             ),
             group(
@@ -368,9 +377,15 @@ fn command(id: &str) -> CommandRef {
     }
 }
 
-/// The catalogue item that runs `id`, if any.
+/// The catalogue item that runs `id`, if any: a ready one before one not ready yet, as a command can be listed under
+/// more than one tool family (Add a stamp is planned under Add comments and ready in its own family).
 fn item(id: &str) -> Option<&'static pdfcraft_engine::catalog::ToolItem> {
-    TOOL_GROUPS.iter().flat_map(|g| g.sections.iter().flat_map(|s| s.items.iter())).find(|i| i.command == id)
+    let mut items = TOOL_GROUPS.iter().flat_map(|g| g.sections.iter().flat_map(|s| s.items.iter())).filter(|i| i.command == id);
+    let first = items.next()?;
+    if first.availability == Availability::Ready {
+        return Some(first);
+    }
+    Some(items.find(|i| i.availability == Availability::Ready).unwrap_or(first))
 }
 
 /// Whether the ribbon shows `id`: everything but a catalogue item that is not ready yet.
@@ -384,11 +399,14 @@ fn icon(id: &str) -> IconId {
         return IconId::new(item.icon);
     }
     IconId::new(match id {
-        "file.open" => "open",
+        "file.open" => "folder_open",
         "file.save" | "file.save_as" => "save",
         "file.close" => "close",
         "file.properties" | "file.word_count" => "info",
-        "file.revert" => "undo",
+        "file.revert" | "edit.undo" => "undo",
+        "edit.redo" => "redo",
+        "help.shortcuts" => "keyboard",
+        "help.about" => "info",
         "print.dialog" => "printer",
         "app.preferences" => "settings",
         "view.select_tool" => "pointer",
@@ -399,6 +417,8 @@ fn icon(id: &str) -> IconId {
         "view.rotate.cw" => "rotate_cw",
         "view.rotate.ccw" => "rotate_ccw",
         "view.full_screen" => "monitor",
+        "view.rulers" => "ruler",
+        "view.ribbon" => "rows-3",
         "view.read_mode" => "book-open",
         "view.layout.two_up" | "view.layout.cover" => "columns-2",
         id if id.starts_with("view.panel") => "panel-right",
@@ -419,6 +439,14 @@ fn button(id: &'static str, label: &'static str) -> Button<'static> {
 }
 
 fn group_row(row: &mut RibbonRow<'_>, g: &Group) {
+    // A group whose every control is still to come is left off, not shown as a bare title.
+    let shown = g.controls.iter().any(|control| match control {
+        Big(id, _) => ready(id),
+        Column(rows) => rows.iter().any(|(id, _)| ready(id)),
+    });
+    if !shown {
+        return;
+    }
     let mut ribbon_group = RibbonGroup::new(g.key, tl!(g.title).to_string(), IconId::new(g.icon).into());
     if let Some(panel) = g.panel {
         ribbon_group = ribbon_group.launcher(CommandRef::with_params("tool.group", serde_json::json!({ "group": panel })));

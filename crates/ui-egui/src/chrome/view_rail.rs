@@ -18,7 +18,8 @@ use crate::PdfCraftApp;
 /// Shows the rail's view cluster in its column; nothing without an active document or a current page to view, and
 /// nothing while the controls sit in the bar above the document (#5240).
 pub(crate) fn show(app: &mut PdfCraftApp, ui: &mut Ui) {
-    if !app.rail_controls_top {
+    // With the ribbon the controls sit in the status bar under the document (`show_top`), not here as well.
+    if !app.rail_controls_top && !app.ribbon {
         ui.with_layout(egui::Layout::top_down(egui::Align::Center), |ui| controls(app, ui, false));
     }
 }
@@ -50,7 +51,14 @@ fn controls(app: &mut PdfCraftApp, ui: &mut Ui, top: bool) {
     let (field_size, caption_size) = {
         let env = Env::of(ui);
         // The page box takes the rail's whole width, as the zoom field does, so a four-digit page number fits.
-        let width = if top { env.tokens.size.rail.button } else { ui.available_width() };
+        // The ribbon's status bar has room for a page label ("Cover", "xii") as well as a number.
+        let width = if top && app_ribbon {
+            env.tokens.size.rail.button * 2.0
+        } else if top {
+            env.tokens.size.rail.button
+        } else {
+            ui.available_width()
+        };
         (egui::vec2(width, env.tokens.size.control.md), env.tokens.typography.caption.size)
     };
     // Taken once, in the pass that shows the field, also while the field is not focused.

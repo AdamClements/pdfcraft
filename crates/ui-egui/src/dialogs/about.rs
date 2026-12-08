@@ -22,7 +22,8 @@ fn info() -> AboutInfo {
         format!(
             "{} {}",
             tl!("A PDF application written in Rust."),
-            tl!("Based on PdfCraft by the ArtCraft team, under the MIT OR Apache-2.0 licence.")
+            // The original's name goes in after the wording, in which the rebranded name replaces "PdfCraft".
+            tl!("Based on {original} by the ArtCraft team, under the MIT OR Apache-2.0 licence.").replace("{original}", "PdfCraft")
         )
     };
     let mut info = AboutInfo::new(NAME, blurb, pdfcraft_engine::build_info::version());
