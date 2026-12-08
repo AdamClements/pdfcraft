@@ -272,7 +272,7 @@ fn checked(app: &PdfCraftApp, command: &CommandRef) -> Option<bool> {
 /// The Help commands a rebranded build leaves out: the ArtCraft community links and the check against PdfCraft's
 /// releases.
 pub(crate) fn unbranded(id: &str) -> bool {
-    !engine::links::OFFICIAL && OFFICIAL_ONLY.contains(&id)
+    !pdfcraft_engine::links::OFFICIAL && OFFICIAL_ONLY.contains(&id)
 }
 
 const OFFICIAL_ONLY: &[&str] = &["help.discord", "help.app_page", "help.github", "help.website", "help.check_updates"];
