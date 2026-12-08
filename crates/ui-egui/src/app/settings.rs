@@ -105,6 +105,8 @@ pub struct Behavior {
     /// The same choice in a build that starts with the ribbon (`PDFCRAFT_RIBBON_DEFAULT`), kept apart so that build
     /// and a standard one sharing these settings each keep their own.
     pub ribbon_default_build: Option<bool>,
+    /// The floating quick tools kept on while the ribbon shows.
+    pub ribbon_quick_tools: Option<bool>,
     pub fill_text_border: Option<f64>,
     pub fill_text_border_shape: Option<String>,
     /// Absent is "the text's colour": TOML has no null.
@@ -688,6 +690,7 @@ pub fn import_json(text: &str) -> (PdfCraftSettings, Vec<SectionError>) {
             show_rulers: r.bool("show_rulers"),
             ribbon: r.bool("ribbon"),
             ribbon_default_build: r.bool("ribbon_default_build"),
+            ribbon_quick_tools: r.bool("ribbon_quick_tools"),
             fill_text_border: r.f64("fill_text_border"),
             fill_text_border_shape: r.string("fill_text_border_shape"),
             fill_text_border_color: r.typed("fill_text_border_color"),

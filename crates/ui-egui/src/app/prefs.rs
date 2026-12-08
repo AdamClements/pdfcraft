@@ -196,6 +196,7 @@ impl PdfCraftApp {
             show_rulers: Some(self.show_rulers),
             ribbon: (!crate::chrome::ribbon::DEFAULT_ON).then_some(self.ribbon),
             ribbon_default_build: crate::chrome::ribbon::DEFAULT_ON.then_some(self.ribbon),
+            ribbon_quick_tools: Some(self.ribbon_quick_tools),
             fill_text_border: Some(self.fill_text_default.width),
             fill_text_border_shape: Some(self.fill_text_default.shape.name().to_string()),
             // Absent is "the text's colour": TOML has no null.
@@ -532,6 +533,9 @@ impl PdfCraftApp {
         }
         if let Some(on) = if crate::chrome::ribbon::DEFAULT_ON { b.ribbon_default_build } else { b.ribbon } {
             self.ribbon = on;
+        }
+        if let Some(on) = b.ribbon_quick_tools {
+            self.ribbon_quick_tools = on;
         }
         if let Some(width) = b.fill_text_border.and_then(fill_sign::valid_text_border) {
             self.fill_text_default.width = width;

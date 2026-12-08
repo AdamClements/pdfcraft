@@ -340,6 +340,7 @@ impl PdfCraftApp {
             show_rulers: false,
             ribbon: crate::chrome::ribbon::DEFAULT_ON,
             ribbon_tab: crate::chrome::ribbon::FIRST_TAB,
+            ribbon_quick_tools: false,
             ribbon_minimised: false,
             ribbon_tidied: false,
             scroll_speed: scroll_speed::ScrollSpeed::default(),
@@ -651,8 +652,9 @@ impl PdfCraftApp {
     }
 
     /// Read mode and full screen hide the hotbar (the quick tools), and its tools window with it.
+    /// The ribbon hides it too, unless the user keeps it (`view.quick_tools`): the ribbon holds the same tools.
     pub(crate) fn hotbar_hidden(&self) -> bool {
-        self.mode == crate::Mode::Read || self.screen_mode.body_only()
+        self.mode == crate::Mode::Read || self.screen_mode.body_only() || self.ribbon && !self.ribbon_quick_tools
     }
 
     /// The pages are covered, and no page key reaches them, a menu click's included: by a dialog or

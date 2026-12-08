@@ -65,7 +65,8 @@ fn kind_of(id: &str) -> CommandKind {
         | "view.tools_pane"
         | "view.split"
         | "view.rulers"
-        | "view.ribbon" => CommandKind::Toggle,
+        | "view.ribbon"
+        | "view.quick_tools" => CommandKind::Toggle,
         _ => CommandKind::Command,
     }
 }
@@ -209,7 +210,7 @@ fn enabled(app: &PdfCraftApp, ctx: &egui::Context, command: &CommandRef) -> bool
     text || match command.id.as_str() {
         QUIT => true,
         // The ribbon's own switch, a menu item the registry doesn't list: always there to turn the ribbon off and on.
-        "view.ribbon" => true,
+        "view.ribbon" | "view.quick_tools" => true,
         NO_RECENT => false,
         "file.open_recent" => index.is_none_or(|i| i < app.recent.len()),
         "file.clear_recent" => !app.recent.is_empty(),
@@ -259,6 +260,7 @@ fn checked(app: &PdfCraftApp, command: &CommandRef) -> Option<bool> {
         "view.read_mode" => app.mode == Mode::Read,
         "view.rulers" => app.show_rulers,
         "view.ribbon" => app.ribbon,
+        "view.quick_tools" => app.ribbon_quick_tools,
         "view.side_panel" => app.right().is_some(),
         "view.tools_pane" => app.left_open(),
         "view.split" => app.panes.split.is_some(),

@@ -368,6 +368,8 @@ pub struct PdfCraftApp {
     pub ribbon: bool,
     /// The ribbon tab shown.
     pub ribbon_tab: &'static str,
+    /// The floating quick tools stay on the pages while the ribbon shows (off: the ribbon holds the same tools).
+    pub ribbon_quick_tools: bool,
     /// The ribbon shows its tabs only.
     pub ribbon_minimised: bool,
     /// The Tools panel has been closed for the ribbon this run.

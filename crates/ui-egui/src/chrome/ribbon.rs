@@ -12,8 +12,8 @@ use craft::keymap::CommandRef;
 use craft::menu::ribbon::RibbonLook;
 use craft::menu::{Ribbon, RibbonGroup, RibbonRow, RibbonTab};
 use craft::ui::buttons::{Arrangement, Button};
-use craft::ui::contract::{Bind, Gap, Props as _, Show as _, ShowContainer as _};
-use craft::ui::layout_components::Stack;
+use craft::ui::contract::{Bind, Gap, Pad, Props as _, Show as _, ShowContainer as _};
+use craft::ui::layout_components::{Row, Stack};
 use craft::ui::tabs::StripEnd;
 use egui::Ui;
 use pdfcraft_engine::catalog::{Availability, TOOL_GROUPS};
@@ -125,17 +125,12 @@ const TABS: &[(&str, &[Group])] = &[
                 "pencil",
                 &[
                     Big("comment.ink", "Freehand"),
-                    Column(&[("comment.square", ""), ("comment.circle", ""), ("comment.line", "")]),
-                    Column(&[("comment.arrow", "")]),
+                    Column(&[("comment.square", ""), ("comment.circle", "")]),
+                    Column(&[("comment.line", ""), ("comment.arrow", "")]),
                 ],
             ),
             with_panel("comment.stamps", "Stamp", "stamp", "stamp", &[Big("comment.stamp", "Stamps")]),
-            group(
-                "comment.review",
-                "Review",
-                "message-square-text",
-                &[Big("comment.list", "Comment\nlist"), Column(&[("comment.flatten", "Flatten")])],
-            ),
+            group("comment.review", "Review", "message-square-text", &[Big("comment.list", "Comment\nlist"), Big("comment.flatten", "Flatten")]),
         ],
     ),
     (
@@ -264,8 +259,8 @@ const TABS: &[(&str, &[Group])] = &[
                 "file-plus-2",
                 &[
                     Big("create.file", "From\nfile"),
-                    Column(&[("create.multiple", ""), ("create.images", ""), ("create.clipboard", "")]),
-                    Column(&[("create.blank", "")]),
+                    Column(&[("create.multiple", ""), ("create.images", "")]),
+                    Column(&[("create.clipboard", ""), ("create.blank", "")]),
                 ],
             ),
             group(
@@ -324,7 +319,7 @@ const TABS: &[(&str, &[Group])] = &[
                     Column(&[("view.panel:pages", "Pages"), ("view.panel:bookmarks", "Bookmarks"), ("view.panel:comments", "Comments")]),
                     Column(&[("view.panel:fields", "Fields"), ("view.panel:layers", "Layers"), ("view.panel:attachments", "Attachments")]),
                     // The ribbon's own switch: where the system has no menu bar, View ▸ Show/Hide isn't there to turn it off.
-                    Column(&[("view.rulers", "Rulers"), ("view.ribbon", "Ribbon")]),
+                    Column(&[("view.rulers", "Rulers"), ("view.ribbon", "Ribbon"), ("view.quick_tools", "Quick tools")]),
                 ],
             ),
             group(
@@ -419,6 +414,7 @@ fn icon(id: &str) -> IconId {
         "view.full_screen" => "monitor",
         "view.rulers" => "ruler",
         "view.ribbon" => "rows-3",
+        "view.quick_tools" => "pencil",
         "view.read_mode" => "book-open",
         "view.layout.two_up" | "view.layout.cover" => "columns-2",
         id if id.starts_with("view.panel") => "panel-right",
@@ -451,23 +447,29 @@ fn group_row(row: &mut RibbonRow<'_>, g: &Group) {
     if let Some(panel) = g.panel {
         ribbon_group = ribbon_group.launcher(CommandRef::with_params("tool.group", serde_json::json!({ "group": panel })));
     }
+    // Every group's controls stand the same tight pad in from the ribbon's rules and the group's divider.
     row.group(ribbon_group, |ui| {
-        for control in g.controls {
-            match control {
-                Big(id, label) if ready(id) => {
-                    button(id, label).arrangement(Arrangement::Stacked).show(ui);
-                }
-                Big(..) => {}
-                Column(rows) => {
-                    Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
-                        for (id, label) in rows.iter().filter(|(id, _)| ready(id)) {
-                            button(id, label).show(ui);
-                        }
-                    });
-                }
+        let _ = Row::new().gap(Gap::Tight).pad(Pad::Tight).show(ui, |ui, _| controls(ui, g));
+    });
+}
+
+/// The controls of group `g`, those still to come left off.
+fn controls(ui: &mut Ui, g: &Group) {
+    for control in g.controls {
+        match control {
+            Big(id, label) if ready(id) => {
+                button(id, label).arrangement(Arrangement::Stacked).show(ui);
+            }
+            Big(..) => {}
+            Column(rows) => {
+                Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
+                    for (id, label) in rows.iter().filter(|(id, _)| ready(id)) {
+                        button(id, label).show(ui);
+                    }
+                });
             }
         }
-    });
+    }
 }
 
 /// The ribbon's tab names, in order.

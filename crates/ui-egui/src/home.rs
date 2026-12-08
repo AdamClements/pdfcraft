@@ -125,6 +125,10 @@ fn tool_grid(ui: &mut egui::Ui, name: &str, groups: &[&'static ToolGroup], unpin
 
 /// Draw the Home page: the welcome text, community card, tools, recent files and pinned folders.
 pub fn show(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
+    if !pdfcraft_engine::links::OFFICIAL {
+        simple(app, ui);
+        return;
+    }
     #[cfg(not(target_arch = "wasm32"))]
     app.refresh_pinned(ui.input(|i| i.time));
 
@@ -263,6 +267,113 @@ pub fn show(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
             }
         }
     }
+}
+
+/// The widest the simple Home's column grows, and its least margin from the window's sides and top, in points.
+const SIMPLE_WIDTH: f32 = 920.0;
+const SIMPLE_MARGIN: f32 = 40.0;
+
+/// A rebranded build's Home: Open and the recent files in one centred column, over the app's mark as a faint watermark.
+/// No tools, cards or notes: the ribbon and Find a tool hold the tools.
+fn simple(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
+    let files: Vec<RecentFile> = app
+        .recent
+        .iter()
+        .map(|r| {
+            let pages = crate::i18n::trn(crate::i18n::current(), r.pages as u64, "{n} page", "{n} pages");
+            RecentFile::new(r.path.as_str(), r.name.as_str()).note(format!("{pages} · {}", human_size(r.size)))
+        })
+        .collect();
+    let env = Env::of(ui);
+    let room = ui.available_rect_before_wrap();
+    // The surround fills the whole room, the margins too; the start screen fills its own column the same way.
+    let look = craft::ui::style::SurroundLook::of(&env.tokens).shown(env.canvas_pattern);
+    craft::ui::primitives::paint_surround(ui.painter(), craft::ui::primitives::CheckerArea::Rect(room, egui::CornerRadius::ZERO), &look);
+
+    let width = (room.width() - 2.0 * SIMPLE_MARGIN).clamp(0.0, SIMPLE_WIDTH);
+    let column = egui::Rect::from_min_max(
+        egui::pos2(room.center().x - width / 2.0, room.top() + SIMPLE_MARGIN),
+        egui::pos2(room.center().x + width / 2.0, room.bottom()),
+    );
+    let (mut view, mut sort) = (app.recent_view, app.recent_sort);
+    let actions = ui
+        .scope_builder(egui::UiBuilder::new().max_rect(column), |ui| {
+            StartScreen::new(craft::ui::contract::Bind::bound(&mut view), craft::ui::contract::Bind::bound(&mut sort), &files)
+                .max_recent(app.recent_limit)
+                .heading_sections()
+                .offers_new(false)
+                .offers_open(true)
+                .drop_hint(tl!("Files you open in PdfCraft appear here. Drop a PDF anywhere to open it.").to_string())
+                .show(ui)
+                .actions
+        })
+        .inner;
+    app.recent_view = view;
+    app.recent_sort = sort;
+    watermark(ui, room);
+
+    for action in actions {
+        match action {
+            StartAction::Open => app.open_dialog(),
+            StartAction::OpenRecent(path) | StartAction::OpenPinnedFile(path) => app.open_recent(&path.to_string_lossy()),
+            StartAction::RemoveRecent(path) => {
+                let path = path.to_string_lossy();
+                app.recent.retain(|r| r.path != path);
+            }
+            StartAction::ClearRecent => {
+                app.execute(ui.ctx(), "file.clear_recent");
+            }
+            #[cfg(not(target_arch = "wasm32"))]
+            StartAction::RevealRecent(path) => crate::menus::tab_context::reveal_on_jobs(app, path),
+            _ => {}
+        }
+    }
+}
+
+/// The app's mark, a page tipped over inside a looping arrow, drawn large and faint at the room's lower end corner,
+/// partly past its edges, in the text colour at a few percent, so it shows in every theme and never hides what it lies
+/// under.
+fn watermark(ui: &egui::Ui, room: egui::Rect) {
+    use egui::{Color32, Pos2, Shape, Stroke, pos2, vec2};
+    let side = room.width().min(room.height()) * 0.62;
+    if side < 120.0 {
+        return;
+    }
+    let ink = ui.visuals().text_color();
+    let faint = Color32::from_rgba_unmultiplied(ink.r(), ink.g(), ink.b(), if ui.visuals().dark_mode { 10 } else { 12 });
+    let rtl = Env::of(ui).direction.is_rtl();
+    let centre = if rtl {
+        pos2(room.left() + side * 0.32, room.bottom() - side * 0.30)
+    } else {
+        pos2(room.right() - side * 0.32, room.bottom() - side * 0.30)
+    };
+    // The mark's own units are a 512-square, centred on (256, 256).
+    let scale = side / 512.0;
+    let at = |x: f32, y: f32| centre + vec2(x - 256.0, y - 256.0) * scale;
+    let painter = ui.painter_at(room);
+
+    // Three quarters of a circle, clockwise from the top round to the left, ending short of the arrowhead.
+    let radius = 170.0;
+    let arc: Vec<Pos2> = (0..=64)
+        .map(|i| {
+            let turn = (-90.0 + 262.0 * i as f32 / 64.0).to_radians();
+            at(256.0 + radius * turn.cos(), 256.0 + radius * turn.sin())
+        })
+        .collect();
+    let width = 30.0 * scale;
+    let start = arc[0];
+    painter.add(Shape::line(arc, Stroke::new(width, faint)));
+    painter.circle_filled(start, width / 2.0, faint);
+    painter.add(Shape::convex_polygon(vec![at(50.0, 286.0), at(86.0, 214.0), at(122.0, 286.0)], faint, Stroke::NONE));
+
+    // The page, tipped 28 degrees back about (256, 262), its top corner folded.
+    let (sin, cos) = (-28.0f32).to_radians().sin_cos();
+    let turned = |x: f32, y: f32| {
+        let (dx, dy) = (x - 256.0, y - 262.0);
+        at(256.0 + dx * cos - dy * sin, 262.0 + dx * sin + dy * cos)
+    };
+    let page = vec![turned(196.0, 170.0), turned(284.0, 170.0), turned(328.0, 214.0), turned(328.0, 362.0), turned(196.0, 362.0)];
+    painter.add(Shape::convex_polygon(page, faint, Stroke::NONE));
 }
 
 #[cfg(test)]

@@ -51,6 +51,7 @@ pub(crate) const EXTRA: &[(&str, &str, Option<Shortcut>)] = &[
     (NO_RECENT, "No recent files", None),
     // View ▸ Show/Hide ▸ Ribbon: a menu item, so its label comes from here (the catalog takes it from here too).
     ("view.ribbon", "Ribbon", None),
+    ("view.quick_tools", "Quick tools with the ribbon", None),
     (FIT_HEIGHT, "Fit to height", None),
 ];
 
@@ -164,7 +165,7 @@ const DISPLAY: &[&str] = &[
     "view.fit_one_page",
 ];
 const THEMES: &[&str] = &["view.theme.system", "view.theme.light", "view.theme.dark"];
-const SHOW_HIDE: &[&str] = &["view.rulers", "view.ribbon"];
+const SHOW_HIDE: &[&str] = &["view.rulers", "view.ribbon", "view.quick_tools"];
 const PANES: &[&str] = &["view.side_panel", "view.tools_pane", "view.split"];
 const PANE_COMMANDS: &[&str] = &["comment.list", "form.fields", "ui.dock.reset"];
 const MODES: &[&str] = &["view.full_screen", "view.full_screen_with_menu_bar", "view.read_mode", crate::viewer_prefs::TOGGLE];

@@ -235,6 +235,7 @@ impl PdfCraftApp {
                 }
             }
             "view.ribbon" => self.set_ribbon(!self.ribbon),
+            "view.quick_tools" => self.ribbon_quick_tools = !self.ribbon_quick_tools,
             "view.rail.top" | "view.rail.in_rail" => self.move_rail_controls(ctx, active, id == "view.rail.top"),
             "home.unpin_tool" => {
                 // PLAN: assumed params `{ "tool": <group id> }` and `PdfCraftApp::unpin_tool(&mut self, &str)` (pdf-chrome-w9).
