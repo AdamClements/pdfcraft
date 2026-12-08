@@ -1,0 +1,104 @@
+# Fork-only: build Somersault, the rebranded edition (ribbon on, no ArtCraft marks, links or update checks, its own
+# name, icon, bundle id and settings), as an ad-hoc-signed macOS DMG. Not for upstream.
+name: Somersault (macOS DMG)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ribbon]
+
+permissions:
+  contents: read
+
+env:
+  PDFCRAFT_RIBBON_DEFAULT: "1"
+  PDFCRAFT_BRAND_NAME: Somersault
+  PDFCRAFT_BRAND_ID: somersault
+  PDFCRAFT_BUNDLE_ID: io.github.adamclements.somersault
+
+jobs:
+  # A quick compile and the ribbon and About tests with the brand on, so a mistake fails in minutes.
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      CARGO_TERM_COLOR: always
+      CARGO_INCREMENTAL: 0
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: System libraries
+        run: sudo apt-get update && sudo apt-get install -y libgtk-3-dev libxkbcommon-dev libwayland-dev libasound2-dev libudev-dev pkg-config
+      - name: Brand tests
+        run: cargo test -p pdfcraft-ui-egui --lib -- ribbon brand about
+  dmg:
+    needs: check
+    runs-on: macos-15-intel
+    timeout-minutes: 150
+    env:
+      CARGO_TERM_COLOR: always
+      CARGO_INCREMENTAL: 0
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check out craft-fonts
+        uses: storytold/craft-common-actions/actions/checkout-craft-fonts@main
+        with:
+          ref: b076417b5880bd4154bd22f00695b1d28c6bea83
+      - uses: storytold/craft-common-actions/actions/checkout-craft-i18n@main
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+      - name: Version and paths
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml", "rb"))["workspace"]["package"]["version"].split("-")[0])')"
+          {
+            echo "PDFCRAFT_VERSION=$base-somersault.$GITHUB_RUN_NUMBER"
+            echo "DIST=$RUNNER_TEMP/dist"
+            echo "CRAFT_FONTS_DIR=$GITHUB_WORKSPACE/craft-fonts"
+          } >>"$GITHUB_ENV"
+      # Before the build: the app embeds its icon PNGs (assets/app-icon), so they must be Somersault's when it compiles.
+      - name: Icon, DMG window and credits
+        shell: bash
+        run: |
+          set -euo pipefail
+          brew install resvg
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install -q 'pillow>=12' ds_store==1.3.3 mac_alias==2.2.3
+          cp branding/somersault/icon.svg assets/app-icon/pdfcraft.svg
+          bash packaging/icons.sh
+          cp branding/somersault/dmg-background.svg packaging/macos/dmg/background.svg
+          cp branding/somersault/Credits.rtf packaging/macos/Credits.rtf
+          sed -i '' -e 's/^VOLUME = "PdfCraft"/VOLUME = "Somersault"/' -e 's/"PdfCraft\.app"/"Somersault.app"/' \
+            -e "s|\"--skip-system-fonts\",|\"--skip-system-fonts\", \"--use-font-file\", \"$GITHUB_WORKSPACE/assets/fonts/Inter-SemiBold.ttf\",|" \
+            packaging/macos/dmg/generate.py
+          "$RUNNER_TEMP/venv/bin/python" packaging/macos/dmg/generate.py
+      - name: Name the bundle Somersault
+        shell: bash
+        run: |
+          set -euo pipefail
+          sed -i '' -e 's/PdfCraft\.app/Somersault.app/g' -e 's/-volname "PdfCraft"/-volname "Somersault"/' \
+            -e 's|MacOS/PdfCraft"|MacOS/Somersault"|g' -e 's|\$DIST/pdfcraft-|$DIST/somersault-|' \
+            -e "s/ai\.storyteller\.pdfcraft-cli/$PDFCRAFT_BUNDLE_ID-cli/" packaging/macos/package.sh
+          sed -i '' -e '/<key>CFBundle\(Display\)\{0,1\}Name<\/key>/{n;s/PdfCraft/Somersault/;}' \
+            -e '/<key>CFBundleExecutable<\/key>/{n;s/PdfCraft/Somersault/;}' \
+            -e "s/<string>ai\.storyteller\.pdfcraft<\/string>/<string>$PDFCRAFT_BUNDLE_ID<\/string>/" packaging/macos/Info.plist.in
+          grep -A1 -E 'CFBundle(Display)?Name|CFBundleExecutable|CFBundleIdentifier' packaging/macos/Info.plist.in
+          # The Intel runner can't run the Apple-silicon CLI the script tries as its last step.
+          sed -i '' -e 's|^"\$WORK/bin/pdfcraft-cli" --version$|file "$WORK/bin/pdfcraft-cli"|' packaging/macos/package.sh
+          grep -n 'Somersault\|bin/pdfcraft-cli"' packaging/macos/package.sh
+      - name: Build the DMG (ad-hoc signed)
+        run: bash packaging/macos/package.sh --arch aarch64
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: somersault-macos-aarch64
+          path: ${{ runner.temp }}/dist/*.dmg
+          if-no-files-found: error

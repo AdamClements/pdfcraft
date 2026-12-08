@@ -19,12 +19,16 @@ impl PdfCraftApp {
     /// Whether the app asks for a newer release on its first frame (off until the desktop app turns it on).
     #[cfg(not(target_arch = "wasm32"))]
     pub fn set_startup_update_check(&mut self, on: bool) {
-        self.startup_check = on;
+        // A rebranded build has no releases of its own to ask about.
+        self.startup_check = on && pdfcraft_engine::links::OFFICIAL;
     }
 
     /// Help ▸ Check for updates: ask for the latest release. The result dialog opens while the
     /// updater's status is not idle ([`Self::update_logic`]).
     pub fn check_for_updates(&mut self) {
+        if !pdfcraft_engine::links::OFFICIAL {
+            return;
+        }
         #[cfg(not(target_arch = "wasm32"))]
         self.updater.check_now();
         #[cfg(target_arch = "wasm32")]

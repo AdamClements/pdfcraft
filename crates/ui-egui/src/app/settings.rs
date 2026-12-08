@@ -266,8 +266,8 @@ pub struct PdfCraftSettings {
 }
 
 impl Settings for PdfCraftSettings {
-    const APP_ID: &'static str = "pdfcraft";
-    const FOLDER_NAME: &'static str = "PdfCraft";
+    const APP_ID: &'static str = pdfcraft_engine::links::ID;
+    const FOLDER_NAME: &'static str = pdfcraft_engine::links::NAME;
     const SCHEMA_VERSION: u32 = 1;
     const PORTABLE_MARKERS: &'static [&'static str] = &["portable.txt", "PdfCraft.portable"];
     const PORTABLE_DIR: &'static str = "PdfCraftData";

@@ -22,8 +22,37 @@ pub struct Link {
     pub icon: &'static str,
 }
 
-/// In the order they are shown. Discord comes first: it is where people get help fastest.
-pub const LINKS: &[Link] = &[
+/// The name a rebranded build goes by, set by `PDFCRAFT_BRAND_NAME` at build time; `None` in PdfCraft itself.
+pub const BRAND: Option<&str> = option_env!("PDFCRAFT_BRAND_NAME");
+
+/// Whether this is PdfCraft itself. A rebranded build carries none of the ArtCraft marks, community links or
+/// update checks against PdfCraft's releases (docs/brand/LICENSE-brand.txt: modified versions remove the marks).
+pub const OFFICIAL: bool = BRAND.is_none();
+
+/// The app's name as people see it.
+pub const NAME: &str = match BRAND {
+    Some(name) => name,
+    None => "PdfCraft",
+};
+
+/// The app's id for its settings folder and the like: `PDFCRAFT_BRAND_ID` in a rebranded build, so it keeps its own
+/// settings apart from PdfCraft's.
+pub const ID: &str = match option_env!("PDFCRAFT_BRAND_ID") {
+    Some(id) => id,
+    None => "pdfcraft",
+};
+
+/// The macOS bundle id: `PDFCRAFT_BUNDLE_ID` in a rebranded build.
+pub const BUNDLE_ID: &str = match option_env!("PDFCRAFT_BUNDLE_ID") {
+    Some(id) => id,
+    None => "ai.storyteller.pdfcraft",
+};
+
+/// In the order they are shown; none in a rebranded build.
+pub const LINKS: &[Link] = if OFFICIAL { OFFICIAL_LINKS } else { &[] };
+
+/// Discord comes first: it is where people get help fastest.
+const OFFICIAL_LINKS: &[Link] = &[
     Link { command: "help.discord", label: "Join the ArtCraft Discord", url: DISCORD, icon: "messages-square" },
     Link { command: "help.app_page", label: "PdfCraft web page", url: APP_PAGE, icon: "globe" },
     Link { command: "help.github", label: "PdfCraft on GitHub", url: GITHUB, icon: "code-xml" },

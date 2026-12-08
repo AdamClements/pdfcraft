@@ -6,22 +6,30 @@ use craft::ui::patterns::form_dialogs::{AboutImage, AboutInfo, AboutLink, AboutT
 use crate::PdfCraftApp;
 
 /// The ArtCraft mark, unmodified (AGENTS.md §1.2); the framework draws it through its SVG picture.
-const MARK: &[u8] = include_bytes!("../../../../docs/brand/artcraft-mark.svg");
+const MARK: &[u8] = if pdfcraft_engine::links::OFFICIAL { include_bytes!("../../../../docs/brand/artcraft-mark.svg") } else { &[] };
 /// The ArtCraft wordmark for a light theme.
-const LOGO: &[u8] = include_bytes!("../../../../docs/brand/artcraft-logo.svg");
+const LOGO: &[u8] = if pdfcraft_engine::links::OFFICIAL { include_bytes!("../../../../docs/brand/artcraft-logo.svg") } else { &[] };
 /// The ArtCraft wordmark for a dark theme, which the light one would not read on.
-const LOGO_WHITE: &[u8] = include_bytes!("../../../../docs/brand/artcraft-logo-white.svg");
+const LOGO_WHITE: &[u8] = if pdfcraft_engine::links::OFFICIAL { include_bytes!("../../../../docs/brand/artcraft-logo-white.svg") } else { &[] };
 
-/// What the About tab shows: PdfCraft's name, blurb and version, the ArtCraft brand, and the community links.
+/// What the About tab shows: the app's name, blurb and version, and in PdfCraft itself the ArtCraft brand and the
+/// community links. A rebranded build says in plain text what it is based on, as the brand licence allows.
 fn info() -> AboutInfo {
-    let info = AboutInfo::new(
-        "PdfCraft",
-        tl!("A clean-room, open-source PDF application written in Rust. MIT OR Apache-2.0."),
-        pdfcraft_engine::build_info::version(),
-    )
-    .mark(AboutImage::svg("ArtCraft", MARK))
-    .part_of(AboutImage::svg("ArtCraft", LOGO).dark(LOGO_WHITE))
-    .built_with("Rendering: hayro (bootstrap) · UI: egui · Icons: Lucide (ISC) · Fonts: Inter, JetBrains Mono, Dancing Script (OFL)");
+    use pdfcraft_engine::links::{NAME, OFFICIAL};
+    let blurb = if OFFICIAL {
+        tl!("A clean-room, open-source PDF application written in Rust. MIT OR Apache-2.0.").to_string()
+    } else {
+        format!(
+            "{} {}",
+            tl!("A PDF application written in Rust."),
+            tl!("Based on PdfCraft by the ArtCraft team, under the MIT OR Apache-2.0 licence.")
+        )
+    };
+    let mut info = AboutInfo::new(NAME, blurb, pdfcraft_engine::build_info::version());
+    if OFFICIAL {
+        info = info.mark(AboutImage::svg("ArtCraft", MARK)).part_of(AboutImage::svg("ArtCraft", LOGO).dark(LOGO_WHITE));
+    }
+    let info = info.built_with("Rendering: hayro (bootstrap) · UI: egui · Icons: Lucide (ISC) · Fonts: Inter, JetBrains Mono, Dancing Script (OFL)");
     info.links(pdfcraft_engine::links::LINKS.iter().enumerate().map(|(i, l)| {
         let label = if i == 0 { tl!("Join our Discord") } else { tl!(l.label) };
         AboutLink::new(label.to_string(), l.url).icon(IconId::new(l.icon))

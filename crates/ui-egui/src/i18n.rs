@@ -557,7 +557,30 @@ pub fn key_name(s: &str) -> &str {
 
 /// Translate an English UI string; unknown strings come back unchanged.
 pub fn tr(lang: Lang, s: &str) -> &str {
-    lang.i18n().t(lang.lang, s)
+    branded(lang.i18n().t(lang.lang, s))
+}
+
+/// `s` with PdfCraft's name replaced by a rebranded build's (`links::BRAND`), so every wording the UI shows names
+/// the app it is in; `s` itself in PdfCraft. Each distinct wording is made once and kept for the run, as the
+/// catalogue's own strings are; past a bound (a wording built on the fly each frame) the rest show unchanged.
+fn branded(s: &str) -> &str {
+    use std::collections::HashMap;
+    use std::sync::{Mutex, OnceLock};
+    let Some(brand) = pdfcraft_engine::links::BRAND else { return s };
+    if !s.contains("PdfCraft") {
+        return s;
+    }
+    static MADE: OnceLock<Mutex<HashMap<String, &'static str>>> = OnceLock::new();
+    let mut made = MADE.get_or_init(Default::default).lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    if let Some(done) = made.get(s) {
+        return done;
+    }
+    if made.len() >= 4096 {
+        return s;
+    }
+    let done: &'static str = Box::leak(s.replace("PdfCraft", brand).into_boxed_str());
+    made.insert(s.to_owned(), done);
+    done
 }
 
 /// How the layers below say their own sentences in the current language.
@@ -573,13 +596,13 @@ pub fn words(wording: &str) -> String {
 
 /// Like [`tr`], for an English string that needs a disambiguating `context`.
 pub fn tr_ctx<'a>(lang: Lang, context: &str, s: &'a str) -> &'a str {
-    lang.i18n().tc(lang.lang, context, s)
+    branded(lang.i18n().tc(lang.lang, context, s))
 }
 
 /// A string keyed by its command id, falling back to the translation of the English `label`. Only
 /// PdfCraft's own `@id` rows count ([`own_id`]).
 pub fn tr_id<'a>(lang: Lang, id: &str, label: &'a str) -> &'a str {
-    if own_id(lang, id, label) { lang.i18n().tid(lang.lang, id, label) } else { tr(lang, label) }
+    if own_id(lang, id, label) { branded(lang.i18n().tid(lang.lang, id, label)) } else { tr(lang, label) }
 }
 
 /// A platform service's message in the current language: its catalog id's row, else the translation of its English.
