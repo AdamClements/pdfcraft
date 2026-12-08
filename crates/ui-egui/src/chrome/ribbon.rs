@@ -442,6 +442,16 @@ fn group_row(row: &mut RibbonRow<'_>, g: &Group) {
     });
 }
 
+/// The ribbon's tab names, in order.
+pub(crate) fn tab_names() -> impl Iterator<Item = &'static str> {
+    TABS.iter().map(|(name, _)| *name)
+}
+
+/// The tab called `name`, in any case (the `ribbon-tab` option of screenshots and the control channel).
+pub(crate) fn tab_named(name: &str) -> Option<&'static str> {
+    tab_names().find(|tab| tab.eq_ignore_ascii_case(name))
+}
+
 /// Shows the ribbon and keeps the tab and the minimised state the user picks.
 pub(crate) fn show(app: &mut PdfCraftApp, ui: &mut Ui) {
     let tabs: Vec<RibbonTab<&'static str>> = TABS.iter().map(|(name, _)| RibbonTab::new(*name, tl!(*name).to_string())).collect();

@@ -164,6 +164,10 @@ impl PdfCraftApp {
                 self.select_tool(ctx, g.id);
             }
             ("left", _) => self.set_left_open(value != "closed"),
+            ("ribbon-tab", _) => {
+                let names: Vec<&str> = crate::chrome::ribbon::tab_names().collect();
+                self.ribbon_tab = crate::chrome::ribbon::tab_named(value).ok_or_else(|| format!("ribbon-tab must be one of {}", names.join(", ")))?;
+            }
             ("home", _) => {
                 self.active = None;
                 // With no document open the expanded All tools view covers Home itself, so no

@@ -1,0 +1,65 @@
+# Fork-only: headless screenshots of Somersault (the rebranded build, ribbon on) on every ribbon tab, so the layout
+# can be reviewed without a Mac. Not for upstream.
+name: Somersault screenshots
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ribbon]
+
+permissions:
+  contents: read
+
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      CARGO_TERM_COLOR: always
+      CARGO_INCREMENTAL: 0
+      PDFCRAFT_RIBBON_DEFAULT: "1"
+      PDFCRAFT_BRAND_NAME: Somersault
+      PDFCRAFT_BRAND_ID: somersault
+      PDFCRAFT_BUNDLE_ID: io.github.adamclements.somersault
+      # Published images show only the embedded, openly licensed fonts, as the README's do.
+      PDFCRAFT_SYSTEM_FONTS: "0"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      # wgpu draws headless through Mesa's software Vulkan (lavapipe).
+      - name: System libraries
+        run: sudo apt-get update && sudo apt-get install -y libgtk-3-dev libxkbcommon-dev libwayland-dev libasound2-dev libudev-dev pkg-config mesa-vulkan-drivers libvulkan1
+      - name: Showcase PDF
+        run: cargo xtask demo-pdf
+      - name: Build the shot example
+        run: cargo build --release -p pdfcraft-ui-egui --example shot
+      - name: Screenshots
+        shell: bash
+        run: |
+          set -uo pipefail
+          mkdir -p shots
+          PDF=dist/demo/pdfcraft-showcase.pdf
+          shot() { local name="$1"; shift; target/release/examples/shot "shots/$name.png" "$@" --size 1440x900 --scale 2 --width 1600 || echo "::warning::$name failed"; }
+          shot 01-start
+          shot 02-home "$PDF" --ribbon-tab Home --panel none --zoom 72 --notice off
+          shot 03-comment "$PDF" --ribbon-tab Comment --panel comments --zoom 72 --notice off
+          shot 04-edit "$PDF" --ribbon-tab Edit --panel none --page 4 --zoom 80 --notice off
+          shot 05-pages "$PDF" --ribbon-tab Pages --organize on --panel none --notice off
+          shot 06-forms "$PDF" --ribbon-tab "Forms & Sign" --page 13 --fields on --zoom 80 --panel none --notice off
+          shot 07-protect "$PDF" --ribbon-tab Protect --panel none --zoom 72 --notice off
+          shot 08-convert "$PDF" --ribbon-tab Convert --panel none --zoom 72 --notice off
+          shot 09-review "$PDF" --ribbon-tab Review --panel none --zoom 72 --notice off
+          shot 10-view "$PDF" --ribbon-tab View --panel none --zoom 72 --notice off
+          shot 11-file "$PDF" --ribbon-tab File --panel none --zoom 72 --notice off
+          shot 12-dark "$PDF" --ribbon-tab Home --theme dark --page 11 --zoom 80 --panel none --notice off
+          shot 13-about "$PDF" --dialog about --notice off
+          ls -la shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: somersault-screenshots
+          path: shots/*.png
+          if-no-files-found: error
