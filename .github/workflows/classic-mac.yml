@@ -2,10 +2,9 @@
 # so it installs beside the standard PdfCraft. Not for upstream: upstream's release workflow builds its packages.
 name: Classic edition (macOS DMG)
 
+# Started by hand only (gh workflow run), so pushes don't spend runner minutes.
 on:
   workflow_dispatch:
-  push:
-    branches: [ribbon]
 
 permissions:
   contents: read

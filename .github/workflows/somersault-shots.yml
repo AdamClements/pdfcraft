@@ -2,10 +2,9 @@
 # can be reviewed without a Mac. Not for upstream.
 name: Somersault screenshots
 
+# Started by hand only (gh workflow run), so pushes don't spend runner minutes.
 on:
   workflow_dispatch:
-  push:
-    branches: [ribbon]
 
 permissions:
   contents: read

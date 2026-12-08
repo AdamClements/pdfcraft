@@ -2,10 +2,9 @@
 # name, icon, bundle id and settings), as an ad-hoc-signed macOS DMG. Not for upstream.
 name: Somersault (macOS DMG)
 
+# Started by hand only (gh workflow run), so pushes don't spend runner minutes.
 on:
   workflow_dispatch:
-  push:
-    branches: [ribbon]
 
 permissions:
   contents: read

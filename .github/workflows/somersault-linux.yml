@@ -1,10 +1,9 @@
 # Fork-only: a Linux build of Somersault (the rebranded build, ribbon on) to run and test by hand. Not for upstream.
 name: Somersault (Linux binary)
 
+# Started by hand only (gh workflow run), so pushes don't spend runner minutes.
 on:
   workflow_dispatch:
-  push:
-    branches: [ribbon]
 
 permissions:
   contents: read
