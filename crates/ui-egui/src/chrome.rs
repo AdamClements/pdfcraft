@@ -9,7 +9,7 @@ use craft::ui::contract::{Bind, Outcome as _, Props as _, Show as _, ShowContain
 use craft::ui::menu::{Menu, MenuItem};
 use craft::ui::popover::DropVeil;
 use craft::ui::runtime::env::WindowKey;
-use craft::ui::shell::{AppShell, Slot, TitleBar};
+use craft::ui::shell::{AppShell, Slot, SlotSize, TitleBar};
 
 use crate::panes::Place;
 use crate::{PdfCraftApp, side_panels};
@@ -59,7 +59,9 @@ pub(crate) fn shell(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
         .top(Slot::new("ribbon-menus").visible(ribbon_menus), |ui, _, app: &mut PdfCraftApp| {
             craft::ui::layout_components::Row::new().pad(craft::ui::contract::Pad::Control).show(ui, |ui, _| app.menu_bar_ui(ui));
         })
-        .top(Slot::new("ribbon").visible(ribbon_visible), |ui, _, app: &mut PdfCraftApp| ribbon::show(app, ui))
+        // The ribbon is a tab strip over a group row: a slot of the default size is one bar high and lays its content in
+        // one line, which puts the groups beside the tabs and collapses them. A content-sized slot stacks it.
+        .top(Slot::new("ribbon").size(SlotSize::Content).visible(ribbon_visible), |ui, _, app: &mut PdfCraftApp| ribbon::show(app, ui))
         .bottom(Slot::new("status-bar").visible(status_bar), |ui, _, app: &mut PdfCraftApp| {
             egui::ScrollArea::horizontal().id_salt("status-bar").auto_shrink([false, true]).show(ui, |ui| {
                 ui.horizontal(|ui| view_rail::show_top(app, ui));
