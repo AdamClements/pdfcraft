@@ -208,6 +208,8 @@ fn enabled(app: &PdfCraftApp, ctx: &egui::Context, command: &CommandRef) -> bool
     let doc = app.active_ids().and_then(|(_, id)| app.session.get(id));
     text || match command.id.as_str() {
         QUIT => true,
+        // The ribbon's own switch, a menu item the registry doesn't list: always there to turn the ribbon off and on.
+        "view.ribbon" => true,
         NO_RECENT => false,
         "file.open_recent" => index.is_none_or(|i| i < app.recent.len()),
         "file.clear_recent" => !app.recent.is_empty(),

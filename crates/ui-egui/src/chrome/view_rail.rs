@@ -110,7 +110,7 @@ fn controls(app: &mut PdfCraftApp, ui: &mut Ui, top: bool) {
 
     // The percent suffix and three digits need the rail's full width, not an icon button's width.
     // In a row the field takes a fixed width, not what is left.
-    let zoom_width = if top { field_size.x * 1.75 } else { ui.available_width() };
+    let zoom_width = if top { Env::of(ui).tokens.size.rail.button * 1.75 } else { ui.available_width() };
     let zoom_size = egui::vec2(zoom_width, field_size.y);
     let (zoom_rect, _) = ui.allocate_exact_size(zoom_size, egui::Sense::hover());
     let field = ZoomField::new("Zoom", view.canvas_view(), page_size).scale(ZoomScale::Points).show_at(ui, zoom_rect);
