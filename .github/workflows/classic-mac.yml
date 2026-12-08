@@ -69,6 +69,9 @@ jobs:
           sed -i '' -e '/<key>CFBundle\(Display\)\{0,1\}Name<\/key>/{n;s/PdfCraft/PdfCraft Classic/;}' \
             -e 's/<string>ai\.storyteller\.pdfcraft<\/string>/<string>ai.storyteller.pdfcraft.classic<\/string>/' packaging/macos/Info.plist.in
           grep -A1 -E 'CFBundle(Display)?Name|CFBundleIdentifier' packaging/macos/Info.plist.in
+          # The Intel runner can't run the Apple-silicon CLI the script tries as its last step.
+          sed -i '' -e 's|^"\$WORK/bin/pdfcraft-cli" --version$|file "$WORK/bin/pdfcraft-cli"|' packaging/macos/package.sh
+          grep -n 'bin/pdfcraft-cli"' packaging/macos/package.sh
       - name: Mac compile check
         env:
           PDFCRAFT_RIBBON_DEFAULT: "1"
@@ -78,6 +81,7 @@ jobs:
           PDFCRAFT_RIBBON_DEFAULT: "1"
         run: bash packaging/macos/package.sh --arch aarch64
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: pdfcraft-classic-macos-aarch64
           path: ${{ runner.temp }}/dist/*.dmg
