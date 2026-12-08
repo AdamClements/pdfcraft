@@ -1,0 +1,48 @@
+# Fork-only: a Linux build of Somersault (the rebranded build, ribbon on) to run and test by hand. Not for upstream.
+name: Somersault (Linux binary)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ribbon]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      CARGO_TERM_COLOR: always
+      CARGO_INCREMENTAL: 0
+      PDFCRAFT_RIBBON_DEFAULT: "1"
+      PDFCRAFT_BRAND_NAME: Somersault
+      PDFCRAFT_BRAND_ID: somersault
+      PDFCRAFT_BUNDLE_ID: io.github.adamclements.somersault
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check out craft-fonts
+        uses: storytold/craft-common-actions/actions/checkout-craft-fonts@main
+        with:
+          ref: b076417b5880bd4154bd22f00695b1d28c6bea83
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: System libraries
+        run: sudo apt-get update && sudo apt-get install -y libgtk-3-dev libxkbcommon-dev libwayland-dev libasound2-dev libudev-dev pkg-config
+      - name: Build
+        env:
+          CRAFT_FONTS_DIR: ${{ github.workspace }}/craft-fonts
+        run: cargo build --release -p pdfcraft -p pdfcraft-cli
+      - name: Showcase PDF
+        run: cargo xtask demo-pdf
+      - name: Pack
+        run: |
+          mkdir -p out && cp target/release/pdfcraft target/release/pdfcraft-cli dist/demo/pdfcraft-showcase.pdf out/
+          tar -C out -czf somersault-linux-x86_64.tar.gz .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: somersault-linux-x86_64
+          path: somersault-linux-x86_64.tar.gz
